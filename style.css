@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Germania+One&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
 
 :root {
   color-scheme: light;
@@ -119,7 +119,7 @@ h2 { font-size: 17px; line-height: 1.4; }
   border-radius: inherit;
 }
 .retro-sign span {
-  font: italic 500 clamp(16px, 6.6vw, 92px)/1.1 var(--serif);
+  font: italic 500 clamp(36px, 6.6vw, 92px)/1.1 var(--serif);
   letter-spacing: -.05em;
   text-shadow: 2px 3px 0 #701e18;
 }
@@ -342,3 +342,87 @@ tbody tr:nth-child(even) { background: #fbf3dc; }
 }
 
 @media (max-width: 380px) { .retro-sign { min-height: 105px; } }
+
+/* Xanh biển bạc màu và nét viền sơn tay. */
+:root {
+  --sea: #245c76;
+  --sea-deep: #214759;
+  --sea-wash: #e4edf0;
+  --sea-line: #adc5cb;
+  --gold: #f4c361;
+}
+body {
+  background: radial-gradient(ellipse at 90% 5%, #e5eadc, transparent 44rem), var(--canvas);
+}
+.hero {
+  background:
+    repeating-linear-gradient(0deg, #fff4d010 0 1px, transparent 1px 4px),
+    linear-gradient(118deg, #193c33 0%, #275a47 55%, #245c76 100%);
+}
+.retro-sign {
+  width: 93%;
+  aspect-ratio: 1.75;
+  padding: clamp(13px, 2vw, 24px);
+  background: repeating-linear-gradient(15deg,#ffffff0c 0 1px,transparent 1px 4px), var(--sea);
+  box-shadow: 0 0 0 6px #a42e24, 0 0 0 8px #f3ce79, 0 18px 22px #18372c5c;
+}
+.retro-sign span {
+  color: #ffe29d;
+  max-width: 100%;
+  font: 400 clamp(29px, 4.25vw, 66px)/.98 "Germania One", Georgia, serif;
+  text-align: center;
+  letter-spacing: -.035em;
+  text-shadow: 1px 3px 0 #16384a;
+}
+.form-main, #orderItems { gap: clamp(12px, 2vw, 20px); }
+.order-mode { background: linear-gradient(130deg, var(--paper), #eef1df) !important; }
+.order-mode .section-heading h2 { color: #2b5341; }
+.order-item { border-top: 4px solid var(--sea); }
+.order-item-heading {
+  margin-bottom: 5px;
+  padding-bottom: 11px;
+  border-bottom: 1px dashed #c5b78b;
+}
+.order-item-title { color: var(--sea-deep); }
+.order-item .lettering-section, .order-item .color-section, .order-item .schedule-section {
+  border: 1px solid #e4d8b1;
+  border-radius: 12px;
+  padding: clamp(12px, 2vw, 17px);
+  margin-top: 12px;
+}
+.order-item .lettering-section { background: #faf1d6; }
+.lettering-section h3 { color: #70432d; font-size: 16px; }
+.order-item .color-section {
+  background: #f9f8ef;
+  border-color: var(--sea-line);
+}
+.color-section h2 { color: var(--sea-deep); }
+.order-item .schedule-section {
+  background: #edf1e5;
+  border-color: #c7d3b9;
+}
+.schedule-section h2 { color: #36573d; }
+.mix-field { background: #fffdf1; }
+.mix-choice:has(input:checked) {
+  background: var(--sea-wash);
+  border-color: #658c9d;
+}
+.order-notes .field > span { color: var(--sea-deep); }
+.checkout {
+  border-top: 4px solid #a42e24;
+  background: linear-gradient(150deg, #fff9e8, #f4e8c6);
+}
+.checkout .payment-section > .section-heading h2 { color: var(--plum); }
+.checkout .bank-account input, .checkout .bank-account button {
+  border-color: var(--sea-line);
+  background: var(--sea-wash);
+  color: var(--sea-deep);
+}
+.admin-top { background: linear-gradient(120deg, #f9efd5, var(--sea-wash)); }
+.orders-panel th { background: var(--sea-wash); color: var(--sea-deep); }
+@media (hover: hover) {
+  .checkout .bank-account button:hover:not(:disabled) { background: #d5e6eb; }
+}
+@media (max-width: 620px) {
+  .retro-sign span { font-size: clamp(32px, 8vw, 46px); }
+}

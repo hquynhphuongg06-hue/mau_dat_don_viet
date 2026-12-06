@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#214a3d">
   <title>Góc nhỏ đặt art của Lukas</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
 </head>
@@ -21,17 +21,18 @@
           <a class="text-link" href="#orderHistory">Lịch sử đơn</a>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="retro-sign"><span>Nhận Viết Gothic</span></div>
-        <span class="retro-flower flower-top"></span>
-        <span class="retro-flower flower-bottom"></span>
-        <span class="retro-flower flower-small"></span>
+      <div class="hero-art">
+        <div class="retro-sign"><span>Only Gothic Font</span></div>
+        <span aria-hidden="true" class="retro-flower flower-top"></span>
+        <span aria-hidden="true" class="retro-flower flower-bottom"></span>
+        <span aria-hidden="true" class="retro-flower flower-small"></span>
       </div>
     </header>
 
     <form id="orderForm" class="art-form">
       <div class="form-main">
       <section class="form-section order-mode">
+        <div class="section-heading"><h2>Thông tin đặt art</h2></div>
         <label class="check-wrap"><input id="coupleMode" type="checkbox"> <strong>Đặt một cặp art</strong></label>
         <p class="muted" id="coupleHint">Chọn mục này nếu muốn đặt hai bản art đi cùng nhau.</p>
         <label class="field"><span>Tên khách hàng <b>*</b></span><input id="customerName" maxlength="80" required placeholder="Tên Facebook của bạn"></label>
@@ -43,12 +44,13 @@
           <h2 class="order-item-title">Bản art 1</h2>
           <button class="secondary-button remove-order" type="button" hidden>Bỏ bản art</button>
         </header>
-      <section class="form-section">
+      <section class="form-section lettering-section">
+        <div class="section-heading"><h3>Nội dung chữ</h3></div>
         <label class="field"><span>Chữ chính <b>*</b></span><input id="mainText" maxlength="160" required placeholder="Ví dụ: Lukas"></label>
         <label class="field"><span>Chữ phụ</span><input id="subText" maxlength="160" placeholder="Ví dụ: Gửi người mình thương"></label>
       </section>
 
-      <section class="form-section">
+      <section class="form-section color-section">
         <div class="section-heading"><div><h2>Màu sắc &amp; hoàn thiện</h2><p>Phối màu mực và màu giấy theo phong cách bạn thích.</p></div></div>
         <label class="field"><span>Màu mực <b>*</b></span><select id="inkColor" required></select></label>
         <fieldset class="mix-field" id="mixColors">
@@ -74,7 +76,7 @@
         <label class="field"><span>Màu giấy <b>*</b></span><select id="paperColor" required></select></label>
       </section>
 
-      <section class="form-section">
+      <section class="form-section schedule-section">
         <div class="section-heading"><div><h2>Hẹn ngày hoàn thành</h2><p>Ngày đặt được ghi nhận tự động khi bạn gửi đơn.</p></div></div>
         <div class="date-grid">
           <label class="field"><span>Ngày đặt</span><input id="orderDate" type="text" readonly></label>
@@ -101,7 +103,7 @@
       <div class="couple-actions">
         <button class="secondary-button" id="addOrder" type="button" aria-controls="orderItems">+ Thêm bản art</button>
       </div>
-      <section class="form-section">
+      <section class="form-section order-notes">
         <label class="field"><span>Ghi chú về chữ và decor</span><textarea id="notes" rows="3" maxlength="1000" placeholder="Ví dụ: chữ mềm, phối màu nhẹ hoặc thêm họa tiết hoa nhỏ. Ghi chú áp dụng cho cả lượt đặt."></textarea></label>
       </section>
 
