@@ -3,19 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102b4b">
+  <meta name="theme-color" content="#f5f2e9">
   <title>Đặt Art | Chữ viết theo yêu cầu &amp; decor</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
 </head>
 <body>
   <main class="page-shell">
     <header class="hero">
-      <h1>Đặt art chữ &amp; decor</h1>
-      <p class="subtitle">Một cái tên, một lời nhắn hay một kỷ niệm. Chọn nội dung, màu mực và màu giấy để shop làm bản art theo ý bạn.</p>
-      <p class="payment-notice"><strong>Thanh toán trước khi shop bắt đầu làm art.</strong></p>
+      <div class="hero-copy">
+        <h1>Đặt art chữ &amp; decor</h1>
+        <p class="subtitle">Một cái tên, một lời nhắn hay một kỷ niệm. Chọn nội dung, màu mực và màu giấy để shop làm bản art theo ý bạn.</p>
+        <p class="payment-notice"><strong>Thanh toán trước khi shop bắt đầu làm art.</strong></p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-paper art-paper-back"></div>
+        <div class="art-paper art-paper-front"><span>Hoa</span><i></i></div>
+      </div>
     </header>
+    <nav aria-label="Mẫu art"><p><a class="text-link" href="mau-art.html">Xem mẫu art và ý tưởng decor →</a></p></nav>
 
     <form id="orderForm" class="panel">
       <section class="form-section order-mode">
