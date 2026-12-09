@@ -134,12 +134,13 @@
     Object.entries(editFields).forEach(([key, id]) => { $(id).value = o[key] ?? ""; });
     renderMixEditor(o.mix_color);
     $("editTrim").checked = o.trim;
+    $("editExclusiveBackground").checked = Boolean(o.exclusive_background);
     $("editCompleted").checked = o.completed;
     $("editCreatedDate").value = placedDate.format(new Date(o.created_at));
     $("editDueDate").value = o.due_date;
     const rows=[
       ["Tên khách hàng",o.customer_name],["Text chính",o.main_text],["Text phụ",o.sub_text||"Không có"],
-      ["Màu mực",o.ink_color],["Mix màu",o.mix_color],["Tỉa",o.trim?"Có":"Không"],
+      ["Màu mực",o.ink_color],["Mix màu",o.mix_color],["Tỉa",o.trim?"Có":"Không"],["Độc quyền background",o.exclusive_background?"Có":"Không"],
       ["Màu giấy",o.paper_color],["Ngày đặt",placedDateTime.format(new Date(o.created_at))],
       ["Ngày hoàn",fmtDate(o.due_date)],["Lưu ý",o.notes||"Không có"],["Tổng tiền",money(o.total_price)],
       ["Trạng thái",o.completed?"Đã hoàn thành":"Chưa hoàn thành"]
@@ -178,6 +179,7 @@
       ? order.mix_color
       : mixColors.join(", ") || "Không mix màu";
     next.trim = $("editTrim").checked;
+    next.exclusive_background = $("editExclusiveBackground").checked;
     next.completed = $("editCompleted").checked;
 
     const placed = $("editCreatedDate").value;
@@ -221,8 +223,8 @@
 
   function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
   $("exportCsv").addEventListener("click",()=>{
-    const headers=["Mã đơn","Tên khách hàng","Text chính","Text phụ","Màu mực","Mix màu","Tỉa","Màu giấy","Ngày đặt","Ngày hoàn","Lưu ý","Tổng tiền (VND)","Hoàn thành"];
-    const rows=orders.map(o=>[o.id,o.customer_name,o.main_text,o.sub_text,o.ink_color,o.mix_color,o.trim?"Có":"Không",o.paper_color,o.created_at,o.due_date,o.notes,o.total_price,o.completed?"Có":"Không"]);
+    const headers=["Mã đơn","Tên khách hàng","Text chính","Text phụ","Màu mực","Mix màu","Tỉa","Độc quyền background","Màu giấy","Ngày đặt","Ngày hoàn","Lưu ý","Tổng tiền (VND)","Hoàn thành"];
+    const rows=orders.map(o=>[o.id,o.customer_name,o.main_text,o.sub_text,o.ink_color,o.mix_color,o.trim?"Có":"Không",o.exclusive_background?"Có":"Không",o.paper_color,o.created_at,o.due_date,o.notes,o.total_price,o.completed?"Có":"Không"]);
     const csv="\uFEFF"+[headers,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="danh-sach-don-hang.csv";a.click();URL.revokeObjectURL(url);

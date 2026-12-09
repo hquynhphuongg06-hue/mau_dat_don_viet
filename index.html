@@ -46,8 +46,8 @@
         </header>
       <section class="form-section lettering-section">
         <div class="section-heading"><h3>Nội dung chữ</h3></div>
-        <label class="field"><span>Chữ chính <b>*</b></span><input id="mainText" maxlength="160" required placeholder="Ví dụ: Lukas"></label>
-        <label class="field"><span>Chữ phụ</span><input id="subText" maxlength="160" placeholder="Ví dụ: Gửi người mình thương"></label>
+        <label class="field"><span>Text chính <b>*</b></span><input id="mainText" maxlength="160" required placeholder="Ví dụ: Lukas"></label>
+        <label class="field"><span>Text phụ</span><input id="subText" maxlength="160" placeholder="Ví dụ: Gửi người mình thương"></label>
       </section>
 
       <section class="form-section color-section">
@@ -55,7 +55,7 @@
         <label class="field"><span>Màu mực <b>*</b></span><select id="inkColor" required></select></label>
         <fieldset class="mix-field" id="mixColors">
           <legend>Mix màu</legend>
-          <p class="muted">Chọn màu để phối thêm. Mỗi màu phối thêm 3.000đ.</p>
+          <p class="muted">Chọn màu để phối thêm. Mỗi màu phối thêm 5.000đ.</p>
           <label class="check-wrap no-mix"><input id="noMix" type="checkbox" checked> Không mix màu</label>
           <div class="mix-options" id="mixOptions">
             <label class="mix-choice"><input type="checkbox" name="mixColor" value="Đen"><span class="swatch" style="--swatch:#22252b" aria-hidden="true"></span><span>Đen</span></label>
@@ -72,7 +72,8 @@
             <label class="mix-choice"><input type="checkbox" name="mixColor" value="Nâu"><span class="swatch" style="--swatch:#89563c" aria-hidden="true"></span><span>Nâu</span></label>
           </div>
         </fieldset>
-        <label class="field"><span>Tỉa trang trí <b>*</b></span><select id="trim" required><option value="no">Không</option><option value="yes">Có (+5.000đ)</option></select></label>
+        <label class="field"><span>Tỉa trang trí <b>*</b></span><select id="trim" required><option value="no">Không</option><option value="yes">Có (+7.000đ)</option></select></label>
+        <label class="check-wrap"><input id="exclusiveBackground" type="checkbox"> Độc quyền background (+15.000đ)</label>
         <label class="field"><span>Màu giấy <b>*</b></span><select id="paperColor" required></select></label>
       </section>
 
@@ -86,16 +87,22 @@
       </section>
 
       <section class="form-section total-section">
-        <div class="section-heading"><div><h2>Tạm tính bản art</h2><p>Chữ chính tính theo số chữ cái. Ví dụ, “Lukas” có 5 chữ cái và giá 12.000đ.</p></div></div>
+        <div class="section-heading"><div><h2>Tạm tính bản art</h2><p>Một chữ tính theo số ký tự. Từ hai chữ, giá tính theo số chữ cách nhau bằng khoảng trắng.</p></div></div>
         <div class="price-lines">
-          <div><span>Chữ chính (<strong id="letterCount">0</strong> chữ cái)</span><strong id="mainPrice">0đ</strong></div>
-          <div><span>Chữ phụ</span><strong>Miễn phí</strong></div>
+          <div><span>Text chính (<strong id="textUnits">0 chữ</strong>)</span><strong id="mainPrice">0đ</strong></div>
+          <div><span>Text phụ</span><strong>Miễn phí</strong></div>
           <div><span>Phụ phí mix màu</span><strong id="mixPrice" aria-live="polite">0đ</strong></div>
           <div><span>Phụ phí tỉa</span><strong id="trimPrice">0đ</strong></div>
+          <div><span>Độc quyền background</span><strong id="exclusivePrice">0đ</strong></div>
           <div><span>Phụ phí ngày hoàn</span><strong id="rushPrice">—</strong></div>
         </div>
         <div class="grand-total"><span>Tổng cộng</span><strong id="totalPrice">—</strong></div>
-        <p class="price-disclaimer">1–3 chữ cái: 9.000đ · 4–6 chữ cái: 12.000đ · Mỗi chữ cái từ chữ thứ 7: thêm 600đ. Khoảng trắng, số và ký hiệu không tính vào số chữ cái.</p>
+        <p class="price-disclaimer">1 chữ: 1–3 ký tự 13.000đ, 4–6 ký tự 18.000đ, từ ký tự thứ 7 thêm 800đ/ký tự. 2 chữ: 30.000đ. 3 chữ: 35.000đ. 4 chữ: 40.000đ. Từ 5 chữ, liên hệ shop báo giá.</p>
+        <details class="price-disclaimer">
+          <summary>Xem phí gấp theo ngày và giờ</summary>
+          <p>Từ 7 ngày miễn phí. 6 ngày: 5.000đ · 5 ngày: 7.000đ · 4 ngày: 10.000đ · 3 ngày: 14.000đ · 2 ngày: 17.000đ · 1 ngày: 20.000đ.</p>
+          <p>Hoàn trong ngày, tính tới 0 giờ theo giờ Việt Nam: trên 18 giờ 23.000đ · trên 12 đến 18 giờ 25.000đ · trên 10 đến 12 giờ 27.000đ · trên 6 đến 10 giờ 30.000đ · trên 4 đến 6 giờ 33.000đ · tối đa 4 giờ 35.000đ.</p>
+        </details>
       </section>
 
       </div>
@@ -143,6 +150,6 @@
       <div id="historyEntries"></div>
     </details>
   </main>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

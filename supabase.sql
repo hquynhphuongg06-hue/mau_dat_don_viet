@@ -23,15 +23,22 @@ create table if not exists public.orders (
   total_price integer not null default 0
 );
 
+alter table public.orders
+  add column if not exists exclusive_background boolean not null default false;
+
 -- Giá được tính lại ở database, không tin giá do trình duyệt gửi lên.
 create or replace function public.calculate_order_price()
 returns trigger
 language plpgsql
 as $$
 declare
-  letters integer;
+  characters integer;
+  words integer;
+  cleaned_text text;
+  whitespace constant text := U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF';
   base_price integer;
   trim_fee integer;
+  exclusive_fee integer;
   mix_fee integer := 0;
   mix_colors text[];
   allowed_mix_colors constant text[] := array[
@@ -45,19 +52,26 @@ begin
   -- Dùng lại giá chữ chính của đơn cũ nếu admin chỉ đổi tùy chọn khác.
   if tg_op = 'UPDATE' then
     if new.main_text is not distinct from old.main_text then
-      letters := old.main_word_count;
+      characters := old.main_word_count;
       base_price := old.main_price;
     end if;
   end if;
 
   if base_price is null then
-    letters := char_length(regexp_replace(new.main_text collate pg_catalog."und-x-icu", '[^[:alpha:]]', '', 'g'));
-    if letters = 0 then
-      raise exception 'Chữ chính cần có ít nhất một chữ cái';
-    elsif letters <= 3 then
-      base_price := 9000;
+    cleaned_text := normalize(btrim(new.main_text, whitespace), NFC);
+    characters := char_length(cleaned_text);
+    if characters = 0 then
+      raise exception 'Text chính cần có ít nhất một ký tự';
+    end if;
+    words := cardinality(regexp_split_to_array(cleaned_text, '[' || whitespace || ']+'));
+    if words > 4 then
+      raise exception 'Text chính từ 5 chữ trở lên cần liên hệ shop để báo giá';
+    elsif words > 1 then
+      base_price := 20000 + words * 5000;
+    elsif characters <= 3 then
+      base_price := 13000;
     else
-      base_price := 12000 + greatest(0, letters - 6) * 600;
+      base_price := 18000 + greatest(0, characters - 6) * 800;
     end if;
   end if;
 
@@ -66,13 +80,21 @@ begin
     if cardinality(mix_colors) = 0 or not (mix_colors <@ allowed_mix_colors) then
       raise exception 'Màu mix không hợp lệ';
     end if;
-    select count(distinct color)::integer * 3000 into mix_fee
+    select count(distinct color)::integer * 5000 into mix_fee
     from unnest(mix_colors) as mix(color);
   end if;
 
-  trim_fee := case when new.trim then 5000 else 0 end;
+  exclusive_fee := case when new.exclusive_background then 15000 else 0 end;
+  trim_fee := case when new.trim then 7000 else 0 end;
   if tg_op = 'UPDATE' then
     rush_fee := old.rush_price;
+    if new.trim is not distinct from old.trim then
+      trim_fee := old.trim_price;
+    end if;
+    if new.mix_color is not distinct from old.mix_color then
+      mix_fee := old.total_price - old.main_price - old.trim_price - old.rush_price
+        - case when old.exclusive_background then 15000 else 0 end;
+    end if;
   else
     days_left := new.due_date - (now() at time zone 'Asia/Ho_Chi_Minh')::date;
   
@@ -81,27 +103,28 @@ begin
     elsif days_left = 0 then
       deadline := (new.due_date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh';
       hours_left := extract(epoch from (deadline - now())) / 3600.0;
-      if hours_left >= 18 then rush_fee := 20000;
-      elsif hours_left >= 12 then rush_fee := 22000;
-      elsif hours_left >= 6 then rush_fee := 25000;
-      elsif hours_left >= 4 then rush_fee := 27000;
-      else rush_fee := 30000;
+      if hours_left > 18 then rush_fee := 23000;
+      elsif hours_left > 12 then rush_fee := 25000;
+      elsif hours_left > 10 then rush_fee := 27000;
+      elsif hours_left > 6 then rush_fee := 30000;
+      elsif hours_left > 4 then rush_fee := 33000;
+      else rush_fee := 35000;
       end if;
-    elsif days_left = 1 then rush_fee := 15000;
-    elsif days_left = 2 then rush_fee := 10000;
-    elsif days_left = 3 then rush_fee := 8000;
-    elsif days_left = 4 then rush_fee := 5000;
-    elsif days_left = 5 then rush_fee := 3000;
-    elsif days_left = 6 then rush_fee := 2000;
+    elsif days_left = 1 then rush_fee := 20000;
+    elsif days_left = 2 then rush_fee := 17000;
+    elsif days_left = 3 then rush_fee := 14000;
+    elsif days_left = 4 then rush_fee := 10000;
+    elsif days_left = 5 then rush_fee := 7000;
+    elsif days_left = 6 then rush_fee := 5000;
     else rush_fee := 0;
     end if;
   end if;
 
-  new.main_word_count := letters;
+  new.main_word_count := characters;
   new.main_price := base_price;
   new.trim_price := trim_fee;
   new.rush_price := rush_fee;
-  new.total_price := base_price + mix_fee + trim_fee + rush_fee;
+  new.total_price := base_price + mix_fee + trim_fee + exclusive_fee + rush_fee;
   return new;
 end;
 $$;
@@ -113,9 +136,10 @@ for each row execute function public.calculate_order_price();
 
 drop trigger if exists trg_recalculate_edited_order on public.orders;
 create trigger trg_recalculate_edited_order
-before update of main_text, mix_color, trim on public.orders
+before update of main_text, mix_color, trim, exclusive_background on public.orders
 for each row
-when ((old.main_text, old.mix_color, old.trim) is distinct from (new.main_text, new.mix_color, new.trim))
+when ((old.main_text, old.mix_color, old.trim, old.exclusive_background) is distinct from
+      (new.main_text, new.mix_color, new.trim, new.exclusive_background))
 execute function public.calculate_order_price();
 
 alter table public.orders enable row level security;
@@ -150,7 +174,7 @@ begin
 
   return query
   insert into public.orders as submitted (
-    customer_name, main_text, sub_text, ink_color, mix_color, trim, paper_color, due_date, notes
+    customer_name, main_text, sub_text, ink_color, mix_color, trim, exclusive_background, paper_color, due_date, notes
   ) values (
     btrim(order_details->>'customer_name'),
     btrim(order_details->>'main_text'),
@@ -158,6 +182,7 @@ begin
     order_details->>'ink_color',
     coalesce(order_details->>'mix_color', 'Không mix màu'),
     coalesce((order_details->>'trim')::boolean, false),
+    coalesce((order_details->>'exclusive_background')::boolean, false),
     order_details->>'paper_color',
     (order_details->>'due_date')::date,
     coalesce(order_details->>'notes', '')
@@ -232,7 +257,7 @@ grant execute on function public.submit_orders(jsonb) to anon, authenticated;
 
 -- Chỉ cấp quyền sửa các cột người quản trị có thể thay đổi từ trang admin.
 grant update (customer_name, main_text, sub_text, ink_color, mix_color, trim,
-  paper_color, notes, created_at, due_date, completed) on table public.orders to authenticated;
+  paper_color, notes, created_at, due_date, completed, exclusive_background) on table public.orders to authenticated;
 
 -- Mã UUID đầy đủ được lưu trên trình duyệt sau khi gửi đơn.
 -- Chỉ trả ngày và trạng thái của đúng đơn khớp mã.
@@ -272,3 +297,23 @@ $$;
 
 revoke all on function public.get_order_details(uuid) from public;
 grant execute on function public.get_order_details(uuid) to anon, authenticated;
+
+create or replace function public.get_order_details_v2(receipt_id uuid)
+returns table (
+  customer_name text, main_text text, sub_text text, ink_color text, mix_color text,
+  "trim" boolean, paper_color text, notes text, created_at timestamptz, due_date date,
+  completed boolean, total_price integer, exclusive_background boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.customer_name, o.main_text, o.sub_text, o.ink_color, o.mix_color,
+    o.trim, o.paper_color, o.notes, o.created_at, o.due_date, o.completed, o.total_price, o.exclusive_background
+  from public.orders o
+  where o.id = receipt_id;
+$$;
+
+revoke all on function public.get_order_details_v2(uuid) from public;
+grant execute on function public.get_order_details_v2(uuid) to anon, authenticated;
