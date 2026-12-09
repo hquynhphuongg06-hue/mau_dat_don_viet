@@ -53,12 +53,12 @@
     const list=orders.filter(o=>o.customer_name.toLocaleLowerCase("vi").includes(q)).sort(compareOrders);
     $("ordersBody").innerHTML=list.length ? list.map(o=>`
       <tr>
-        <td><strong>${escapeHtml(o.customer_name)}</strong><small>${placedDateTime.format(new Date(o.created_at))}</small></td>
+        <td><strong>${escapeHtml(o.customer_name)}</strong>${o.confirmed ? "" : '<span class="order-new">Mới</span>'}<small>${placedDateTime.format(new Date(o.created_at))}</small></td>
         <td>${escapeHtml(o.main_text)}${o.sub_text?`<small>Phụ: ${escapeHtml(o.sub_text)}</small>`:""}</td>
         <td>${fmtDate(o.due_date)}</td>
         <td><strong>${money(o.total_price)}</strong></td>
         <td><label class="check-wrap"><input type="checkbox" data-complete="${o.id}" ${o.completed?"checked":""}><span>${o.completed?"Đã xong":"Chưa xong"}</span></label></td>
-        <td><div class="order-actions"><button class="detail-button" data-detail="${o.id}">Chi tiết</button><button class="detail-button delete-order" data-delete="${o.id}">Xóa đơn</button></div></td>
+        <td><div class="order-actions">${o.confirmed ? "" : `<button type="button" class="detail-button order-confirm" data-confirm="${o.id}">Xác nhận đơn</button>`}<button class="detail-button" data-detail="${o.id}">Chi tiết</button><button class="detail-button delete-order" data-delete="${o.id}">Xóa đơn</button></div></td>
       </tr>`).join("") : `<tr><td colspan="6" class="empty-cell">Chưa có đơn hàng phù hợp.</td></tr>`;
     $("statOrders").textContent=orders.length;
     $("statExpected").textContent=money(orders.reduce((s,o)=>s+Number(o.total_price||0),0));
@@ -72,6 +72,24 @@
     const {error}=await sb.from("orders").update({completed:e.target.checked}).eq("id",id);
     if(error){message("ordersMessage","Không cập nhật được trạng thái: "+error.message,"error");e.target.checked=!e.target.checked;}
     else {message("ordersMessage","Đã cập nhật trạng thái đơn hàng.","success");await loadOrders();}
+  });
+  $("ordersBody").addEventListener("click", async event => {
+    const button = event.target.closest("[data-confirm]");
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    try {
+      const {data, error} = await sb.from("orders").update({confirmed: true})
+        .eq("id", button.dataset.confirm).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Không tìm thấy đơn hoặc tài khoản thiếu quyền xác nhận.");
+      orders = orders.map(item => item.id === data.id ? data : item);
+      renderOrders();
+      message("ordersMessage", "Đã xác nhận đơn.", "success");
+    } catch (error) {
+      message("ordersMessage", "Không xác nhận được đơn: " + error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   });
   $("ordersBody").addEventListener("click", async event => {
     const button = event.target.closest("[data-delete]");
@@ -143,7 +161,7 @@
       ["Màu mực",o.ink_color],["Mix màu",o.mix_color],["Tỉa",o.trim?"Có":"Không"],["Độc quyền background",o.exclusive_background?"Có":"Không"],
       ["Màu giấy",o.paper_color],["Ngày đặt",placedDateTime.format(new Date(o.created_at))],
       ["Ngày hoàn",fmtDate(o.due_date)],["Lưu ý",o.notes||"Không có"],["Tổng tiền",money(o.total_price)],
-      ["Trạng thái",o.completed?"Đã hoàn thành":"Chưa hoàn thành"]
+      ["Xác nhận",o.confirmed?"Đã xác nhận":"Mới"],["Trạng thái",o.completed?"Đã hoàn thành":"Chưa hoàn thành"]
     ];
     $("detailContent").innerHTML=rows.map(([k,v])=>`<div class="detail-row"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`).join("");
   }
@@ -154,6 +172,7 @@
     if (!order) return;
     detailOrderId = id;
     renderDetails(order);
+    $("editPriceDifference").hidden = true;
     message("editOrderMessage", "");
     $("detailDialog").showModal();
   });
@@ -201,16 +220,23 @@
       return;
     }
 
+    $("editPriceDifference").hidden = true;
     button.disabled = true;
     try {
       const {data, error} = await sb.from("orders").update(changes)
-        .eq("id", order.id).select("*").maybeSingle();
+        .eq("id", order.id).eq("total_price", order.total_price).select("*").maybeSingle();
       if (error) throw error;
-      if (!data) throw new Error("Không tìm thấy đơn hoặc tài khoản thiếu quyền sửa.");
+      if (!data) {
+        await loadOrders();
+        throw new Error("Đơn đã thay đổi, bị xóa hoặc tài khoản thiếu quyền sửa. Mở lại chi tiết để kiểm tra.");
+      }
       orders = orders.map(item => item.id === order.id ? data : item);
       renderOrders();
       if (detailOrderId === order.id) {
         renderDetails(data);
+        const diff = $("editPriceDifference");
+        diff.textContent = describePriceChange(order.total_price, data.total_price);
+        diff.hidden = false;
         message("editOrderMessage", "Đã lưu đơn hàng.", "success");
       }
     } catch (error) {
@@ -220,6 +246,13 @@
     }
   });
   $("closeDialog").addEventListener("click",()=>$("detailDialog").close());
+
+  function describePriceChange(oldPrice, newPrice) {
+    const delta = Number(newPrice) - Number(oldPrice);
+    const difference = delta > 0 ? `Thu thêm ${money(delta)}`
+      : delta < 0 ? `Giảm ${money(-delta)}` : "Không chênh lệch";
+    return `Giá trước: ${money(oldPrice)} · Giá sau: ${money(newPrice)} · ${difference}.`;
+  }
 
   function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
   $("exportCsv").addEventListener("click",()=>{

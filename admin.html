@@ -8,6 +8,41 @@
   <link rel="stylesheet" href="style.css?v=6">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <style>
+    .admin-shell .stats-grid {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 8px 0;
+      background: var(--canvas, #f7efd8);
+    }
+    .detail-dialog .dialog-head {
+      position: sticky;
+      top: -20px;
+      z-index: 2;
+      margin: -20px -20px 10px;
+      padding: 12px 20px;
+      background: var(--paper, #fff9e8);
+      border-bottom: 1px solid var(--line, #d7c998);
+    }
+    .order-new {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #fae5ab;
+      color: #6c381d;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .order-confirm { border-color: #8fa798; color: #285840; }
+    #editPriceDifference {
+      margin-top: 12px;
+      padding: 9px 11px;
+      background: #f4e9c8;
+      border-radius: 8px;
+    }
+  </style>
 </head>
 <body class="admin-body">
   <main class="admin-shell">
@@ -89,9 +124,10 @@
       <label class="field"><span>Yêu cầu</span><textarea id="editNotes" maxlength="1000" rows="3"></textarea></label>
       <label class="check-wrap edit-order-check"><input id="editCompleted" type="checkbox"> Đã hoàn thành</label>
       <button class="secondary-button" id="saveOrder" type="submit">Lưu đơn</button>
+      <p id="editPriceDifference" role="status" hidden></p>
       <div id="editOrderMessage" class="message" role="status"></div>
     </form>
   </dialog>
-  <script src="admin.js?v=7"></script>
+  <script src="admin.js?v=8"></script>
 </body>
 </html>

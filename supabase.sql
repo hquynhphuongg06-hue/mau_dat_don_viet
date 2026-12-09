@@ -26,6 +26,12 @@ create table if not exists public.orders (
 alter table public.orders
   add column if not exists exclusive_background boolean not null default false;
 
+-- Đơn đã hoàn thành trước khi cập nhật được xem là đã xác nhận.
+alter table public.orders add column if not exists confirmed boolean;
+update public.orders set confirmed = completed where confirmed is null;
+alter table public.orders alter column confirmed set default false;
+alter table public.orders alter column confirmed set not null;
+
 -- Giá được tính lại ở database, không tin giá do trình duyệt gửi lên.
 create or replace function public.calculate_order_price()
 returns trigger
@@ -48,6 +54,8 @@ declare
   days_left integer;
   hours_left numeric;
   deadline timestamptz;
+  placed_at timestamptz;
+  recalculate_rush boolean := true;
 begin
   -- Dùng lại giá chữ chính của đơn cũ nếu admin chỉ đổi tùy chọn khác.
   if tg_op = 'UPDATE' then
@@ -88,6 +96,7 @@ begin
   trim_fee := case when new.trim then 7000 else 0 end;
   if tg_op = 'UPDATE' then
     rush_fee := old.rush_price;
+    recalculate_rush := (new.due_date, new.created_at) is distinct from (old.due_date, old.created_at);
     if new.trim is not distinct from old.trim then
       trim_fee := old.trim_price;
     end if;
@@ -95,14 +104,17 @@ begin
       mix_fee := old.total_price - old.main_price - old.trim_price - old.rush_price
         - case when old.exclusive_background then 15000 else 0 end;
     end if;
-  else
-    days_left := new.due_date - (now() at time zone 'Asia/Ho_Chi_Minh')::date;
+  end if;
+
+  if recalculate_rush then
+    placed_at := new.created_at;
+    days_left := new.due_date - (placed_at at time zone 'Asia/Ho_Chi_Minh')::date;
   
     if days_left < 0 then
-      raise exception 'Ngày hoàn không được ở quá khứ';
+      raise exception 'Ngày hoàn không được trước ngày đặt';
     elsif days_left = 0 then
       deadline := (new.due_date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh';
-      hours_left := extract(epoch from (deadline - now())) / 3600.0;
+      hours_left := extract(epoch from (deadline - placed_at)) / 3600.0;
       if hours_left > 18 then rush_fee := 23000;
       elsif hours_left > 12 then rush_fee := 25000;
       elsif hours_left > 10 then rush_fee := 27000;
@@ -136,10 +148,10 @@ for each row execute function public.calculate_order_price();
 
 drop trigger if exists trg_recalculate_edited_order on public.orders;
 create trigger trg_recalculate_edited_order
-before update of main_text, mix_color, trim, exclusive_background on public.orders
+before update of main_text, mix_color, trim, exclusive_background, created_at, due_date on public.orders
 for each row
-when ((old.main_text, old.mix_color, old.trim, old.exclusive_background) is distinct from
-      (new.main_text, new.mix_color, new.trim, new.exclusive_background))
+when ((old.main_text, old.mix_color, old.trim, old.exclusive_background, old.created_at, old.due_date) is distinct from
+      (new.main_text, new.mix_color, new.trim, new.exclusive_background, new.created_at, new.due_date))
 execute function public.calculate_order_price();
 
 alter table public.orders enable row level security;
@@ -149,6 +161,7 @@ drop policy if exists "Public can submit orders" on public.orders;
 create policy "Public can submit orders" on public.orders
 for insert to anon, authenticated with check (
   length(trim(customer_name)) > 0 and length(trim(main_text)) > 0
+  and confirmed = false
 );
 
 -- Tài khoản đã đăng nhập (admin) được xem và cập nhật đơn.
@@ -197,7 +210,7 @@ grant execute on function public.submit_order(jsonb) to anon, authenticated;
 -- Các quyền Data API cho trang quản trị. Giữ RLS bật và tắt đăng ký công khai
 -- để chỉ tài khoản do chủ shop tạo mới có quyền quản trị trong dự án này.
 grant select on table public.orders to authenticated;
-grant update (completed) on table public.orders to authenticated;
+grant update (completed, confirmed) on table public.orders to authenticated;
 grant delete on table public.orders to authenticated;
 
 drop policy if exists "Admin can delete orders" on public.orders;
