@@ -22,12 +22,46 @@
   const customerName = $("customerName");
   const historyKey = "pink-order-history:" + location.pathname.replace(/index\.html$/, "");
   const orderFields = [];
+  const drawingTiers = {
+    simple: {price: 25000, days: 10, label: "Hình đơn giản"},
+    character: {price: 45000, days: 15, label: "Nhân vật"},
+    complex: {price: 65000, days: 20, label: "Hình phức tạp"}
+  };
+  const otherColor = "__other__";
+
+  function resolveColor(field, kind) {
+    return field(kind + "Color").value === otherColor
+      ? field(kind + "OtherValue").value.trim()
+      : field(kind + "Color").value;
+  }
+
+  function syncOptions(field) {
+    for (const kind of ["ink", "paper", "mix"]) {
+      const active = kind === "mix" ? field("mixOther").checked : field(kind + "Color").value === otherColor;
+      field(kind + "OtherField").hidden = !active;
+      const input = field(kind + "OtherValue");
+      input.disabled = !active;
+      input.required = active;
+      input.setCustomValidity(active && !input.value.trim() ? "Vui lòng nhập tên màu." : "");
+    }
+
+    const enabled = field("drawingEnabled").checked;
+    const select = field("drawingTier");
+    field("drawingOptions").hidden = !enabled;
+    select.disabled = !enabled;
+    select.required = enabled;
+    field("mainText").required = !enabled;
+    const drawing = enabled ? drawingTiers[select.value] : null;
+    const min = new Date(Date.parse(todayISO()) + (drawing?.days ?? 0) * 86400000).toISOString().slice(0, 10);
+    field("dueDate").min = min;
+    return drawing;
+  }
 
   function setupOrder(container, suffix = "") {
     const field = id => container.querySelector("#" + id + suffix);
-    const mixInputs = [...field("mixOptions").querySelectorAll("input")];
+    const mixInputs = [...field("mixOptions").querySelectorAll("input[name=mixColor]")];
     const fill = (id, values) => {
-      field(id).replaceChildren(...values.map(value => new Option(value, value)));
+      field(id).replaceChildren(...values.map(value => new Option(value, value)), new Option("Khác", otherColor));
     };
     fill("inkColor", mixInputs.map(input => input.value));
     fill("paperColor", paper);
@@ -36,8 +70,9 @@
     field("mixColors").addEventListener("change", event => {
       if (event.target === noMix && noMix.checked) {
         mixInputs.forEach(input => { input.checked = false; });
+        field("mixOther").checked = false;
       }
-      noMix.checked = selectedMix().length === 0;
+      noMix.checked = selectedMix().length === 0 && !field("mixOther").checked;
     });
     field("orderDate").value = localDate(new Date());
     field("dueDate").min = todayISO();
@@ -60,6 +95,7 @@
       ? "Bạn có thể chọn chữ, màu và ngày hoàn riêng cho từng bản art trong cặp."
       : "Chọn mục này nếu muốn đặt hai bản art đi cùng nhau.";
     $("combinedTotal").hidden = orderFields.length === 1;
+    $("plannedQuantity").value = orderFields.length;
     orderFields.forEach(({container}, index) => {
       const inPair = couple && index < 2;
       const title = inPair ? `Art đôi · Bản ${index + 1}` : `Bản art ${index + 1}`;
@@ -74,6 +110,33 @@
   }
 
   setupOrder(firstOrder);
+
+  $("applyQuantity").addEventListener("click", () => {
+    const input = $("plannedQuantity");
+    if (!input.reportValidity()) return;
+    const target = Number(input.value);
+    const minimum = coupleMode.checked ? 2 : 1;
+    const status = $("quantityMessage");
+    if (!Number.isSafeInteger(target) || target < minimum) {
+      status.textContent = `Nhập số lượng ít nhất ${minimum} bản art.`;
+      return;
+    }
+    if (target < orderFields.length && !window.confirm("Bỏ các bản art ở cuối danh sách để giảm số lượng?")) {
+      input.value = orderFields.length;
+      return;
+    }
+    orderFields.splice(target).forEach(order => order.container.remove());
+    while (orderFields.length < target) appendOrder();
+    updateOrderLayout();
+    status.textContent = `Đã chuẩn bị form cho ${target} bản art.`;
+    items.scrollIntoView({block: "start"});
+  });
+
+  $("plannedQuantity").addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    $("applyQuantity").click();
+  });
 
   coupleMode.addEventListener("change", () => {
     if (coupleMode.checked && orderFields.length === 1) appendOrder();
@@ -106,10 +169,11 @@
     return trimmed ? trimmed.split(/\s+/u).length : 0;
   }
 
-  function mainTextPrice(text) {
+  function mainTextPrice(text, style) {
     const words = countWords(text);
     if (words === 0) return 0;
     if (words > 4) return null;
+    if (style === "copperplate") return [0, 12000, 20000, 27000, 33000][words];
     if (words > 1) return 20000 + words * 5000;
     const characters = countCharacters(text);
     return characters <= 3 ? 13000 : 18000 + Math.max(0, characters - 6) * 800;
@@ -135,22 +199,33 @@
   }
   function calculate({field, selectedMix}) {
     const text = field("mainText").value;
-    const base = mainTextPrice(text);
-    const mix = selectedMix().length * 5000;
-    const trim = field("trim").value === "yes" ? 7000 : 0;
+    const drawing = syncOptions(field);
+    const style = field("letteringStyle").value;
+    const base = mainTextPrice(text, style);
+    const mix = (selectedMix().length + Number(field("mixOther").checked)) * 5000;
+    const trim = field("trim").value === "yes" ? 5000 : 0;
+    const paperColor = resolveColor(field, "paper");
+    const paperPrice = paperColor && paperColor.toLocaleLowerCase("vi") !== "trắng" ? 2000 : 0;
+    const drawingPrice = drawing?.price ?? 0;
+    const date = field("dueDate").value;
+    const tooEarly = Boolean(drawing && date && date < field("dueDate").min);
     const exclusive = field("exclusiveBackground").checked ? 15000 : 0;
     const rush = rushFee(field("dueDate").value);
-    field("textUnits").textContent = countWords(text) === 1
+    field("textUnits").textContent = countWords(text) === 1 && style === "gothic"
       ? `${countCharacters(text)} ký tự`
       : `${countWords(text)} chữ`;
-    field("mainPrice").textContent = base === null ? "Liên hệ báo giá" : money(base);
+    field("mainPrice").textContent = base === null ? "Tối đa 4 chữ" : money(base);
     field("mixPrice").textContent = money(mix);
     field("trimPrice").textContent = money(trim);
+    field("paperPrice").textContent = money(paperPrice);
+    field("drawingPrice").textContent = money(drawingPrice);
     field("exclusivePrice").textContent = money(exclusive);
     field("rushPrice").textContent = rush && rush.fee !== null ? money(rush.fee) : "—";
-    const total = base === null || rush?.fee == null ? null : base + mix + trim + exclusive + rush.fee;
-    field("totalPrice").textContent = base === null ? "Liên hệ báo giá" : total === null ? "Chọn ngày hoàn" : money(total);
-    field("timeNote").textContent = !rush ? "Chọn ngày hoàn để xem thời gian còn lại và phụ phí." :
+    const total = base === null || rush?.fee == null || tooEarly ? null : base + mix + trim + exclusive + paperPrice + drawingPrice + rush.fee;
+    field("totalPrice").textContent = base === null ? "Tối đa 4 chữ" : tooEarly ? "Liên hệ Facebook" : total === null ? "Chọn ngày hoàn" : money(total);
+    field("timeNote").textContent = tooEarly
+      ? `Loại hình này cần ít nhất ${drawing.days} ngày. Muốn sớm hơn, hãy nhắn Lukas qua Facebook.`
+      : !rush ? "Chọn ngày hoàn để xem thời gian còn lại và phụ phí." :
       rush.fee === null ? rush.label : `${rush.label} · Phụ phí ${money(rush.fee)}.`;
     return total;
   }
@@ -158,9 +233,9 @@
   function refreshPrices() {
     const prices = orderFields.map(calculate);
     $("combinedPrice").textContent = orderFields.some(({field}) => countWords(field("mainText").value) > 4)
-      ? "Liên hệ báo giá"
+      ? "Text chính tối đa 4 chữ"
       : prices.includes(null)
-      ? "Chọn ngày hoàn"
+      ? "Kiểm tra ngày hoàn"
       : money(prices.reduce((total, price) => total + price, 0));
     return prices;
   }
@@ -185,7 +260,17 @@
   function historyHeading(entry) {
     const placed = historyPlacedDate.format(new Date(entry.created_at || entry.sent_at));
     const due = entry.due_date.split("-").reverse().join("/");
-    return `Mã ${orderCode(entry.id)} · ${entry.main_text} · ${money(entry.total_price)} · Ngày đặt ${placed} · Ngày hoàn ${due}`;
+    return `Mã ${orderCode(entry.id)} · ${entry.main_text || drawingTiers[entry.drawing_tier]?.label || "Art vẽ tay"} · ${money(entry.total_price)} · Ngày đặt ${placed} · Ngày hoàn ${due}`;
+  }
+
+  function styleDescription(entry) {
+    if (!entry.main_text) return "—";
+    return entry.lettering_style === "copperplate" ? "Copperplate (mềm)" : "Gothic";
+  }
+
+  function mixDescription(entry) {
+    if (!entry.mix_custom) return entry.mix_color;
+    return entry.mix_color === "Không mix màu" ? entry.mix_custom : `${entry.mix_color}, ${entry.mix_custom}`;
   }
 
   function renderHistory(entries) {
@@ -213,7 +298,7 @@
         ["Ngày đặt", formatPlaced(entry.created_at || entry.sent_at)],
         ["Tên khách", entry.customer_name], ["Chữ phụ", entry.sub_text || "—"],
         ["Ngày hoàn", formatDate(entry.due_date)],
-        ["Màu mực", entry.ink_color], ["Mix màu", entry.mix_color],
+        ["Màu mực", entry.ink_color], ["Mix màu", mixDescription(entry)], ["Kiểu chữ", styleDescription(entry)], ["Vẽ theo yêu cầu", drawingTiers[entry.drawing_tier]?.label ?? "Không"],
         ["Tỉa", entry.trim ? "Có" : "Không"], ["Độc quyền background", entry.exclusive_background ? "Có" : "Không"], ["Màu giấy", entry.paper_color],
         ["Ghi chú", entry.notes || "—"], ["Trạng thái", ""]
       ]) {
@@ -231,7 +316,7 @@
         status.dataset.loading = "true";
         status.textContent = "Đang cập nhật…";
         try {
-          const {data, error} = await supabase.rpc("get_order_details_v2", {receipt_id: entry.id}).maybeSingle();
+          const {data, error} = await supabase.rpc("get_order_details_v3", {receipt_id: entry.id}).maybeSingle();
           if (error) throw error;
           if (!data) {
             status.textContent = "Đơn không còn trên hệ thống.";
@@ -244,7 +329,9 @@
           values["Tên khách"].textContent = entry.customer_name;
           values["Chữ phụ"].textContent = entry.sub_text || "—";
           values["Màu mực"].textContent = entry.ink_color;
-          values["Mix màu"].textContent = entry.mix_color;
+          values["Mix màu"].textContent = mixDescription(entry);
+          values["Kiểu chữ"].textContent = styleDescription(entry);
+          values["Vẽ theo yêu cầu"].textContent = drawingTiers[entry.drawing_tier]?.label ?? "Không";
           values["Tỉa"].textContent = entry.trim ? "Có" : "Không";
           values["Độc quyền background"].textContent = entry.exclusive_background ? "Có" : "Không";
           values["Màu giấy"].textContent = entry.paper_color;
@@ -311,12 +398,16 @@
       msg.textContent = "Website chưa được kết nối Supabase. Chủ shop cần hoàn tất cấu hình trong file config.js.";
       return;
     }
+    if (Number($("plannedQuantity").value) !== orderFields.length) {
+      msg.textContent = "Bấm Tạo form theo số lượng trước khi gửi đơn.";
+      return;
+    }
     if (orderFields.some(({field}) => countWords(field("mainText").value) > 4)) {
-      msg.textContent = "Text chính từ 5 chữ trở lên cần liên hệ shop để báo giá trước.";
+      msg.textContent = "Text chính tối đa 4 chữ trên form. Nếu cần dài hơn, hãy liên hệ Lukas.";
       return;
     }
     if (refreshPrices().includes(null)) {
-      msg.textContent = "Vui lòng chọn ngày hoàn hợp lệ cho từng đơn.";
+      msg.textContent = "Kiểm tra ngày hoàn từng bản. Nếu cần lấy hình vẽ sớm hơn, hãy nhắn Lukas qua Facebook.";
       return;
     }
     const notes = $("notes").value.trim();
@@ -324,16 +415,19 @@
       customer_name: customerName.value.trim(),
       main_text: field("mainText").value.trim(),
       sub_text: field("subText").value.trim(),
-      ink_color: field("inkColor").value,
+      ink_color: resolveColor(field, "ink"),
       mix_color: selectedMix().join(", ") || "Không mix màu",
+      lettering_style: field("letteringStyle").value,
+      drawing_tier: field("drawingEnabled").checked ? field("drawingTier").value : null,
+      mix_custom: field("mixOther").checked ? field("mixOtherValue").value.trim() : "",
       trim: field("trim").value === "yes",
       exclusive_background: field("exclusiveBackground").checked,
-      paper_color: field("paperColor").value,
+      paper_color: resolveColor(field, "paper"),
       due_date: field("dueDate").value,
       notes
     }));
-    if (payloads.some(order => !order.customer_name || countCharacters(order.main_text) === 0)) {
-      msg.textContent = "Vui lòng nhập tên liên hệ và ít nhất một ký tự ở phần text chính của mỗi bản art.";
+    if (payloads.some(order => !order.customer_name || (!order.drawing_tier && countCharacters(order.main_text) === 0))) {
+      msg.textContent = "Vui lòng nhập tên liên hệ và chọn nội dung chữ hoặc mức vẽ cho từng bản art.";
       return;
     }
 

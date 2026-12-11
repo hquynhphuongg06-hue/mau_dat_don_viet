@@ -54,7 +54,7 @@
     $("ordersBody").innerHTML=list.length ? list.map(o=>`
       <tr>
         <td><strong>${escapeHtml(o.customer_name)}</strong>${o.confirmed ? "" : '<span class="order-new">Mới</span>'}<small>${placedDateTime.format(new Date(o.created_at))}</small></td>
-        <td>${escapeHtml(o.main_text)}${o.sub_text?`<small>Phụ: ${escapeHtml(o.sub_text)}</small>`:""}</td>
+        <td>${escapeHtml(o.main_text || drawingLabels[o.drawing_tier] || "—")}${o.sub_text?`<small>Phụ: ${escapeHtml(o.sub_text)}</small>`:""}</td>
         <td>${fmtDate(o.due_date)}</td>
         <td><strong>${money(o.total_price)}</strong></td>
         <td><label class="check-wrap"><input type="checkbox" data-complete="${o.id}" ${o.completed?"checked":""}><span>${o.completed?"Đã xong":"Chưa xong"}</span></label></td>
@@ -122,13 +122,15 @@
     sub_text: "editSubText",
     ink_color: "editInkColor",
     paper_color: "editPaperColor",
-    notes: "editNotes"
+    notes: "editNotes",
+    lettering_style: "editLetteringStyle",
+    mix_custom: "editMixCustom"
   };
 
-  function fillColorSelect(id, colors, current) {
-    const values = colors.includes(current) ? colors : [...colors, current];
-    $(id).replaceChildren(...values.map(color => new Option(color, color)));
-  }
+  const drawingLabels = {simple: "Hình đơn giản", character: "Nhân vật", complex: "Hình phức tạp"};
+  const styleName = order => order.lettering_style === "copperplate" ? "Copperplate (mềm)" : "Gothic";
+  $("adminInkColors").replaceChildren(...inkColors.map(color => new Option(color, color)));
+  $("adminPaperColors").replaceChildren(...paperColors.map(color => new Option(color, color)));
 
   function renderMixEditor(mixColor) {
     const selected = mixColor === "Không mix màu" ? [] : mixColor.split(", ");
@@ -147,9 +149,8 @@
   }
 
   function renderDetails(o) {
-    fillColorSelect("editInkColor", inkColors, o.ink_color);
-    fillColorSelect("editPaperColor", paperColors, o.paper_color);
     Object.entries(editFields).forEach(([key, id]) => { $(id).value = o[key] ?? ""; });
+    $("editDrawingTier").value = o.drawing_tier ?? "";
     renderMixEditor(o.mix_color);
     $("editTrim").checked = o.trim;
     $("editExclusiveBackground").checked = Boolean(o.exclusive_background);
@@ -157,8 +158,8 @@
     $("editCreatedDate").value = placedDate.format(new Date(o.created_at));
     $("editDueDate").value = o.due_date;
     const rows=[
-      ["Tên khách hàng",o.customer_name],["Text chính",o.main_text],["Text phụ",o.sub_text||"Không có"],
-      ["Màu mực",o.ink_color],["Mix màu",o.mix_color],["Tỉa",o.trim?"Có":"Không"],["Độc quyền background",o.exclusive_background?"Có":"Không"],
+      ["Tên khách hàng",o.customer_name],["Text chính",o.main_text || "—"],["Kiểu chữ",styleName(o)],["Vẽ theo yêu cầu",drawingLabels[o.drawing_tier] || "Không"],["Text phụ",o.sub_text||"Không có"],
+      ["Màu mực",o.ink_color],["Mix màu",o.mix_color],["Mix màu khác",o.mix_custom || "—"],["Tỉa thêm",o.trim?"Có":"Không"],["Độc quyền background",o.exclusive_background?"Có":"Không"],
       ["Màu giấy",o.paper_color],["Ngày đặt",placedDateTime.format(new Date(o.created_at))],
       ["Ngày hoàn",fmtDate(o.due_date)],["Lưu ý",o.notes||"Không có"],["Tổng tiền",money(o.total_price)],
       ["Xác nhận",o.confirmed?"Đã xác nhận":"Mới"],["Trạng thái",o.completed?"Đã hoàn thành":"Chưa hoàn thành"]
@@ -184,8 +185,9 @@
     if (!order || button.disabled) return;
 
     const next = Object.fromEntries(Object.entries(editFields).map(([key, id]) => [key, $(id).value.trim()]));
-    if (!next.customer_name || !next.main_text) {
-      message("editOrderMessage", "Vui lòng nhập tên khách hàng và text chính.", "error");
+    next.drawing_tier = $("editDrawingTier").value || null;
+    if (!next.customer_name || (!next.main_text && !next.drawing_tier)) {
+      message("editOrderMessage", "Vui lòng nhập tên khách hàng và text chính hoặc mức vẽ.", "error");
       return;
     }
     const mixColors = [...$("editMixColors").querySelectorAll("input:checked")].map(input => input.value);
@@ -209,7 +211,7 @@
     }
     const oldDate = placedDate.format(new Date(order.created_at));
     const changes = Object.fromEntries(Object.entries(next)
-      .filter(([key, value]) => value !== (order[key] ?? "")));
+      .filter(([key, value]) => value !== (order[key] ?? (value === null ? null : ""))));
     if (placed !== oldDate) {
       const dayShift = Date.parse(placed) - Date.parse(oldDate);
       changes.created_at = new Date(Date.parse(order.created_at) + dayShift).toISOString();
@@ -256,8 +258,8 @@
 
   function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
   $("exportCsv").addEventListener("click",()=>{
-    const headers=["Mã đơn","Tên khách hàng","Text chính","Text phụ","Màu mực","Mix màu","Tỉa","Độc quyền background","Màu giấy","Ngày đặt","Ngày hoàn","Lưu ý","Tổng tiền (VND)","Hoàn thành"];
-    const rows=orders.map(o=>[o.id,o.customer_name,o.main_text,o.sub_text,o.ink_color,o.mix_color,o.trim?"Có":"Không",o.exclusive_background?"Có":"Không",o.paper_color,o.created_at,o.due_date,o.notes,o.total_price,o.completed?"Có":"Không"]);
+    const headers=["Mã đơn","Tên khách hàng","Text chính","Text phụ","Kiểu chữ","Vẽ theo yêu cầu","Màu mực","Mix màu","Mix màu khác","Tỉa","Độc quyền background","Màu giấy","Ngày đặt","Ngày hoàn","Lưu ý","Tổng tiền (VND)","Hoàn thành"];
+    const rows=orders.map(o=>[o.id,o.customer_name,o.main_text,o.sub_text,styleName(o),drawingLabels[o.drawing_tier] || "",o.ink_color,o.mix_color,o.mix_custom,o.trim?"Có":"Không",o.exclusive_background?"Có":"Không",o.paper_color,o.created_at,o.due_date,o.notes,o.total_price,o.completed?"Có":"Không"]);
     const csv="\uFEFF"+[headers,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="danh-sach-don-hang.csv";a.click();URL.revokeObjectURL(url);

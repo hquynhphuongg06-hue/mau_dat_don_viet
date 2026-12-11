@@ -426,3 +426,35 @@ body {
 @media (max-width: 620px) {
   .retro-sign span { font-size: clamp(32px, 8vw, 46px); }
 }
+
+.quantity-row {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.quantity-row .field {
+  flex: 0 1 220px;
+  margin: 0;
+}
+.quantity-row button { min-height: 43px; }
+#quantityMessage:empty { display: none; }
+#orderItems { scroll-margin-top: 18px; }
+.drawing-options {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--sea-wash);
+  border: 1px solid var(--sea-line);
+  border-radius: 10px;
+}
+.drawing-options .field { margin-bottom: 7px; }
+.custom-color { margin-top: 9px; }
+.hero-art .retro-sign span {
+  font-size: clamp(25px, 3.3vw, 48px);
+  line-height: 1.12;
+}
+.form-main > .order-mode { display: flex; flex-direction: column; }
+@media (max-width: 400px) {
+  .quantity-row .field, .quantity-row button { flex: 1 1 100%; }
+}

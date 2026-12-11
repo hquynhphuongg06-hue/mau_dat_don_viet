@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#214a3d">
   <title>Góc nhỏ đặt art của Lukas</title>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
 </head>
@@ -14,7 +14,7 @@
     <header class="hero">
       <div class="hero-copy">
         <h1>Góc nhỏ đặt art <em>của Lukas</em></h1>
-        <p class="subtitle">Một cái tên, một lời nhắn hay một kỷ niệm. Chọn chữ, màu và chi tiết trang trí để shop làm bản art theo ý bạn.</p>
+        <p class="subtitle">Một cái tên, một lời nhắn hay một kỷ niệm. Lukas nhận viết Gothic, Copperplate (chữ mềm) và vẽ tay theo yêu cầu.</p>
         <p class="payment-notice">Thanh toán trước khi shop bắt đầu làm art.</p>
         <div class="hero-actions">
           <a class="submit-button" href="#orderForm">Bắt đầu đặt art <span aria-hidden="true">↘</span></a>
@@ -22,7 +22,7 @@
         </div>
       </div>
       <div class="hero-art">
-        <div class="retro-sign"><span>Only Gothic Font</span></div>
+        <div class="retro-sign"><span>Gothic · Copperplate · Vẽ tay</span></div>
         <span aria-hidden="true" class="retro-flower flower-top"></span>
         <span aria-hidden="true" class="retro-flower flower-bottom"></span>
         <span aria-hidden="true" class="retro-flower flower-small"></span>
@@ -33,6 +33,11 @@
       <div class="form-main">
       <section class="form-section order-mode">
         <div class="section-heading"><h2>Thông tin đặt art</h2></div>
+        <div class="quantity-row">
+          <label class="field"><span>Số lượng bản art dự kiến</span><input id="plannedQuantity" type="number" min="1" step="1" value="1" required></label>
+          <button class="secondary-button" id="applyQuantity" type="button">Tạo form theo số lượng</button>
+        </div>
+        <p id="quantityMessage" class="muted" role="status"></p>
         <label class="check-wrap"><input id="coupleMode" type="checkbox"> <strong>Đặt một cặp art</strong></label>
         <p class="muted" id="coupleHint">Chọn mục này nếu muốn đặt hai bản art đi cùng nhau.</p>
         <label class="field"><span>Tên khách hàng <b>*</b></span><input id="customerName" maxlength="80" required placeholder="Tên Facebook của bạn"></label>
@@ -46,35 +51,50 @@
         </header>
       <section class="form-section lettering-section">
         <div class="section-heading"><h3>Nội dung chữ</h3></div>
+        <label class="field"><span>Kiểu chữ</span><select id="letteringStyle"><option value="gothic">Gothic</option><option value="copperplate">Copperplate (mềm)</option></select></label>
         <label class="field"><span>Text chính <b>*</b></span><input id="mainText" maxlength="160" required placeholder="Ví dụ: Lukas"></label>
         <label class="field"><span>Text phụ</span><input id="subText" maxlength="160" placeholder="Ví dụ: Gửi người mình thương"></label>
+        <label class="check-wrap"><input id="drawingEnabled" type="checkbox"> Vẽ theo yêu cầu</label>
+        <div id="drawingOptions" class="drawing-options" hidden>
+          <label class="field"><span>Độ phức tạp của hình</span><select id="drawingTier">
+            <option value="">Chọn mức vẽ</option>
+            <option value="simple">Hình đơn giản · 25.000đ · 10 ngày</option>
+            <option value="character">Nhân vật · 45.000đ · 15 ngày</option>
+            <option value="complex">Hình phức tạp · 65.000đ · 20 ngày</option>
+          </select></label>
+          <p class="muted">Bạn có thể để trống text nếu chỉ đặt hình. Mô tả hình ở ô ghi chú. Nếu cần nhận sớm hơn, hãy nhắn Lukas qua Facebook để chốt lịch và phí.</p>
+        </div>
       </section>
 
       <section class="form-section color-section">
         <div class="section-heading"><div><h2>Màu sắc &amp; hoàn thiện</h2><p>Phối màu mực và màu giấy theo phong cách bạn thích.</p></div></div>
         <label class="field"><span>Màu mực <b>*</b></span><select id="inkColor" required></select></label>
+        <label class="field custom-color" id="inkOtherField" hidden><span>Màu mực khác</span><input id="inkOtherValue" maxlength="60" disabled></label>
         <fieldset class="mix-field" id="mixColors">
           <legend>Mix màu</legend>
           <p class="muted">Chọn màu để phối thêm. Mỗi màu phối thêm 5.000đ.</p>
           <label class="check-wrap no-mix"><input id="noMix" type="checkbox" checked> Không mix màu</label>
           <div class="mix-options" id="mixOptions">
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Đen"><span class="swatch" style="--swatch:#22252b" aria-hidden="true"></span><span>Đen</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Đỏ"><span class="swatch" style="--swatch:#d33d4d" aria-hidden="true"></span><span>Đỏ</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Vàng"><span class="swatch" style="--swatch:#ffd34f" aria-hidden="true"></span><span>Vàng</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Tím"><span class="swatch" style="--swatch:#8e55b9" aria-hidden="true"></span><span>Tím</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Xanh lá"><span class="swatch" style="--swatch:#42936a" aria-hidden="true"></span><span>Xanh lá</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Xanh biển"><span class="swatch" style="--swatch:#2870bc" aria-hidden="true"></span><span>Xanh biển</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Xám"><span class="swatch" style="--swatch:#8d9baa" aria-hidden="true"></span><span>Xám</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Hồng"><span class="swatch" style="--swatch:#e989ae" aria-hidden="true"></span><span>Hồng</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Bạc kim"><span class="swatch" style="--swatch:#c3ccd5" aria-hidden="true"></span><span>Bạc kim</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Cam"><span class="swatch" style="--swatch:#f38742" aria-hidden="true"></span><span>Cam</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Trắng"><span class="swatch" style="--swatch:#ffffff" aria-hidden="true"></span><span>Trắng</span></label>
-            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Nâu"><span class="swatch" style="--swatch:#89563c" aria-hidden="true"></span><span>Nâu</span></label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Đen"> Đen</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Đỏ"> Đỏ</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Vàng"> Vàng</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Tím"> Tím</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Xanh lá"> Xanh lá</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Xanh biển"> Xanh biển</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Xám"> Xám</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Hồng"> Hồng</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Bạc kim"> Bạc kim</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Cam"> Cam</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Trắng"> Trắng</label>
+            <label class="mix-choice"><input type="checkbox" name="mixColor" value="Nâu"> Nâu</label>
+            <label class="mix-choice"><input id="mixOther" type="checkbox"> Khác</label>
           </div>
+          <label class="field custom-color" id="mixOtherField" hidden><span>Màu mix khác</span><input id="mixOtherValue" maxlength="60" disabled></label>
         </fieldset>
-        <label class="field"><span>Tỉa trang trí <b>*</b></span><select id="trim" required><option value="no">Không</option><option value="yes">Có (+7.000đ)</option></select></label>
+        <label class="field"><span>Tỉa thêm <b>*</b></span><select id="trim" required><option value="no">Không</option><option value="yes">Có (+5.000đ)</option></select></label>
         <label class="check-wrap"><input id="exclusiveBackground" type="checkbox"> Độc quyền background (+15.000đ)</label>
         <label class="field"><span>Màu giấy <b>*</b></span><select id="paperColor" required></select></label>
+        <label class="field custom-color" id="paperOtherField" hidden><span>Màu giấy khác</span><input id="paperOtherValue" maxlength="60" disabled></label>
       </section>
 
       <section class="form-section schedule-section">
@@ -87,17 +107,20 @@
       </section>
 
       <section class="form-section total-section">
-        <div class="section-heading"><div><h2>Tạm tính bản art</h2><p>Một chữ tính theo số ký tự. Từ hai chữ, giá tính theo số chữ cách nhau bằng khoảng trắng.</p></div></div>
+        <div class="section-heading"><div><h2>Tạm tính bản art</h2><p>Gothic một chữ tính theo ký tự. Copperplate tính theo số chữ. Giấy màu ngoài trắng thêm 2.000đ/bản.</p></div></div>
         <div class="price-lines">
           <div><span>Text chính (<strong id="textUnits">0 chữ</strong>)</span><strong id="mainPrice">0đ</strong></div>
           <div><span>Text phụ</span><strong>Miễn phí</strong></div>
           <div><span>Phụ phí mix màu</span><strong id="mixPrice" aria-live="polite">0đ</strong></div>
-          <div><span>Phụ phí tỉa</span><strong id="trimPrice">0đ</strong></div>
+          <div><span>Phụ phí tỉa thêm</span><strong id="trimPrice">0đ</strong></div>
+          <div><span>Vẽ theo yêu cầu</span><strong id="drawingPrice">0đ</strong></div>
+          <div><span>Giấy bìa cứng màu</span><strong id="paperPrice">0đ</strong></div>
           <div><span>Độc quyền background</span><strong id="exclusivePrice">0đ</strong></div>
           <div><span>Phụ phí ngày hoàn</span><strong id="rushPrice">—</strong></div>
         </div>
         <div class="grand-total"><span>Tổng cộng</span><strong id="totalPrice">—</strong></div>
-        <p class="price-disclaimer">1 chữ: 1–3 ký tự 13.000đ, 4–6 ký tự 18.000đ, từ ký tự thứ 7 thêm 800đ/ký tự. 2 chữ: 30.000đ. 3 chữ: 35.000đ. 4 chữ: 40.000đ. Từ 5 chữ, liên hệ shop báo giá.</p>
+        <p class="price-disclaimer">Gothic · 1 chữ: 1–3 ký tự 13.000đ, 4–6 ký tự 18.000đ, từ ký tự thứ 7 thêm 800đ/ký tự. 2 chữ: 30.000đ. 3 chữ: 35.000đ. 4 chữ: 40.000đ. Từ 5 chữ, liên hệ shop báo giá.</p>
+        <p class="price-disclaimer">Copperplate · 1 chữ: 12.000đ · 2 chữ: 20.000đ · 3 chữ: 27.000đ · 4 chữ: 33.000đ. Tối đa 4 chữ.</p>
         <details class="price-disclaimer">
           <summary>Xem phí gấp theo ngày và giờ</summary>
           <p>Từ 7 ngày miễn phí. 6 ngày: 5.000đ · 5 ngày: 7.000đ · 4 ngày: 10.000đ · 3 ngày: 14.000đ · 2 ngày: 17.000đ · 1 ngày: 20.000đ.</p>
@@ -150,6 +173,6 @@
       <div id="historyEntries"></div>
     </details>
   </main>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

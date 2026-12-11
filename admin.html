@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b4b">
   <title>Quản lý đơn hàng | Pink Order</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=13">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style>
@@ -105,17 +105,24 @@
     <form id="editOrder" class="date-edit">
       <h3>Chỉnh sửa đơn hàng</h3>
       <label class="field"><span>Tên khách hàng</span><input id="editCustomerName" maxlength="80" required></label>
-      <label class="field"><span>Text chính</span><input id="editMainText" maxlength="160" required></label>
+      <label class="field"><span>Text chính</span><input id="editMainText" maxlength="160"></label>
       <label class="field"><span>Text phụ</span><input id="editSubText" maxlength="160"></label>
       <div class="date-grid">
-        <label class="field"><span>Màu mực</span><select id="editInkColor" required></select></label>
-        <label class="field"><span>Màu giấy</span><select id="editPaperColor" required></select></label>
+        <label class="field"><span>Kiểu chữ</span><select id="editLetteringStyle"><option value="gothic">Gothic</option><option value="copperplate">Copperplate (mềm)</option></select></label>
+        <label class="field"><span>Vẽ theo yêu cầu</span><select id="editDrawingTier"><option value="">Không</option><option value="simple">Hình đơn giản</option><option value="character">Nhân vật</option><option value="complex">Hình phức tạp</option></select></label>
+      </div>
+      <div class="date-grid">
+        <label class="field"><span>Màu mực</span><input id="editInkColor" list="adminInkColors" maxlength="60" required></label>
+        <label class="field"><span>Màu giấy</span><input id="editPaperColor" list="adminPaperColors" maxlength="60" required></label>
+        <datalist id="adminInkColors"></datalist>
+        <datalist id="adminPaperColors"></datalist>
       </div>
       <fieldset class="mix-field">
         <legend>Mix màu</legend>
         <div class="mix-options" id="editMixColors"></div>
+        <label class="field"><span>Màu mix khác</span><input id="editMixCustom" maxlength="60"></label>
       </fieldset>
-      <label class="check-wrap edit-order-check"><input id="editTrim" type="checkbox"> Có tỉa</label>
+      <label class="check-wrap edit-order-check"><input id="editTrim" type="checkbox"> Tỉa thêm (+5.000đ)</label>
       <label class="check-wrap edit-order-check"><input id="editExclusiveBackground" type="checkbox"> Độc quyền background (+15.000đ)</label>
       <div class="date-grid">
         <label class="field"><span>Ngày đặt</span><input id="editCreatedDate" type="date" required></label>
@@ -128,6 +135,6 @@
       <div id="editOrderMessage" class="message" role="status"></div>
     </form>
   </dialog>
-  <script src="admin.js?v=8"></script>
+  <script src="admin.js?v=9"></script>
 </body>
 </html>
